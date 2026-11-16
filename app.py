@@ -8,11 +8,17 @@ Estructura de la interfaz:
 1. Cabecera con el aviso legal obligatorio.
 2. Datos del caso (identificador anonimizado, edad, fecha del estudio
    ecográfico, lado y notas de hallazgos ecográficos).
-3. Paso 1 · IOTA Simple Rules (reglas B y reglas M).
+3. Paso 1 · IOTA Simple Rules (reglas B y reglas M). Cada criterio se
+   acompaña de una imagen ecográfica de referencia.
 4. Paso 2 · IOTA ADNEX, opcional y dependiente del interruptor
    "Aplicar modelo ADNEX". El modelo alternativo sin CA-125 se activa
-   automáticamente cuando no se incluye el CA-125 sérico.
+   automáticamente cuando no se incluye el CA-125 sérico. El resultado se
+   presenta de forma binaria: riesgo de malignidad y probabilidad de
+   benignidad.
 5. Informe consolidado descargable en PDF.
+
+La identidad visual es clínica y formal: fondo blanco, azul institucional
+(#1F4E79) como color primario y tipografía sans serif.
 
 Las medidas de la lesión se introducen en milímetros, con las etiquetas del
 estándar clínico: "Diámetro máximo de la lesión (mm)" y "Diámetro máximo
@@ -31,11 +37,10 @@ import streamlit as st
 
 from utils import SYSTEM_LABEL, SYSTEM_NAME, SYSTEM_SHORT_NAME
 from utils.adnex_model import (
-    CATEGORY_KEYS,
-    CATEGORY_LABELS,
     calculate_adnex,
     calculate_solid_proportion,
 )
+from utils.assets import feature_image_path
 from utils.case_model import (
     MAX_AGE,
     MAX_IDENTIFIER_LENGTH,
@@ -89,20 +94,71 @@ st.markdown(
     <style>
         .block-container { padding-top: 2rem; padding-bottom: 2rem; }
         div[data-testid="stMetric"] {
-            background: #F8FAFC;
-            border: 1px solid #E2E8F0;
-            border-radius: 0.6rem;
-            padding: 0.7rem 0.9rem;
-        }
-        div[data-testid="stMetricLabel"] p { font-size: 0.82rem; }
-        .siema-leyenda {
-            border-left: 4px solid #B45309;
-            background: #FEF3C7;
-            color: #78350F;
-            padding: 0.75rem 1rem;
+            background: #FFFFFF;
+            border: 1px solid #C9D8E6;
+            border-top: 3px solid #1F4E79;
             border-radius: 0.4rem;
+            padding: 0.8rem 1rem;
+            box-shadow: 0 1px 2px rgba(31, 78, 121, 0.06);
+        }
+        div[data-testid="stMetricLabel"] p {
+            font-size: 0.82rem;
+            color: #4A5C6A;
+            text-transform: uppercase;
+            letter-spacing: 0.03em;
+        }
+        div[data-testid="stMetricValue"] { color: #1F4E79; }
+        .siema-leyenda {
+            border-left: 4px solid #1F4E79;
+            background: #EEF4FA;
+            color: #16324B;
+            padding: 0.75rem 1rem;
+            border-radius: 0.3rem;
             font-size: 0.92rem;
             margin-bottom: 1rem;
+        }
+        .siema-bloque {
+            border-left: 4px solid #2E7D9A;
+            background: #F4F8FB;
+            color: #1B3A4B;
+            padding: 0.6rem 0.9rem;
+            border-radius: 0.3rem;
+            font-size: 0.9rem;
+            margin: 0.4rem 0 0.9rem 0;
+        }
+        .siema-regla-benigna {
+            border-left: 4px solid #1F4E79;
+            background: #EEF4FA;
+            color: #16324B;
+            padding: 0.55rem 0.9rem;
+            border-radius: 0.3rem;
+            font-size: 0.9rem;
+            margin-bottom: 0.35rem;
+        }
+        .siema-regla-maligna {
+            border-left: 4px solid #9B2226;
+            background: #FBF1F1;
+            color: #6B161A;
+            padding: 0.55rem 0.9rem;
+            border-radius: 0.3rem;
+            font-size: 0.9rem;
+            margin-bottom: 0.35rem;
+        }
+        .siema-ficha {
+            border: 1px solid #D6E1EB;
+            border-radius: 0.4rem;
+            padding: 0.35rem 0.45rem 0.2rem 0.45rem;
+            background: #FFFFFF;
+        }
+        .siema-ficha img {
+            border-radius: 0.25rem;
+            border: 1px solid #E2E8F0;
+        }
+        .siema-seccion {
+            color: #1F4E79;
+            border-bottom: 2px solid #1F4E79;
+            padding-bottom: 0.25rem;
+            margin-bottom: 0.6rem;
         }
     </style>
     """,
@@ -141,6 +197,43 @@ def _feature_markdown(codes: tuple[str, ...], labels: dict[str, str]) -> str:
     if not codes:
         return "_Ninguno_"
     return "\n".join(f"- **{code}** · {labels[code]}" for code in codes)
+
+
+def _render_feature_card(code: str, label: str, kind: str) -> bool:
+    """Muestra la imagen de referencia junto al interruptor de un criterio.
+
+    Args:
+        code: Código del criterio (por ejemplo, ``"B1"``).
+        label: Texto clínico del criterio.
+        kind: ``"benign"`` o ``"malignant"``; determina el estilo de la ficha.
+
+    Returns:
+        El valor boolean del interruptor.
+    """
+
+    border = "siema-regla-benigna" if kind == "benign" else "siema-regla-maligna"
+    image = feature_image_path(code)
+
+    image_col, text_col = st.columns([1, 2.4])
+
+    with image_col:
+        if image is not None:
+            st.image(str(image), width="stretch")
+        else:
+            st.caption("Imagen no disponible")
+
+    with text_col:
+        st.markdown(
+            f'<div class="{border}"><b>{code}</b> · {label}</div>',
+            unsafe_allow_html=True,
+        )
+        checked = st.checkbox(
+            f"Presente · {code}",
+            key=_key(code),
+            label_visibility="collapsed",
+        )
+
+    return checked
 
 
 # ---------------------------------------------------------------------------
@@ -303,27 +396,24 @@ def _build_case_data(values: dict[str, object]) -> CaseData | None:
 
 def _render_simple_rules_section() -> None:
     st.subheader("Paso 1 · IOTA Simple Rules")
-    st.caption("Marque todos los hallazgos ecográficos presentes.")
+    st.caption(
+        "Marque todos los hallazgos ecográficos presentes. Cada criterio se "
+        "acompaña de una imagen de referencia."
+    )
 
     benign_col, malignant_col = st.columns(2)
     benign_flags: dict[str, bool] = {}
     malignant_flags: dict[str, bool] = {}
 
     with benign_col:
-        st.markdown("**Reglas B (benignas)**")
+        st.markdown("##### Reglas B (benignas)")
         for code, label in BENIGN_FEATURE_LABELS.items():
-            benign_flags[code] = st.checkbox(
-                f"{code} · {label}",
-                key=_key(code),
-            )
+            benign_flags[code] = _render_feature_card(code, label, "benign")
 
     with malignant_col:
-        st.markdown("**Reglas M (malignas)**")
+        st.markdown("##### Reglas M (malignas)")
         for code, label in MALIGNANT_FEATURE_LABELS.items():
-            malignant_flags[code] = st.checkbox(
-                f"{code} · {label}",
-                key=_key(code),
-            )
+            malignant_flags[code] = _render_feature_card(code, label, "malignant")
 
     if st.button(
         "Evaluar Simple Rules",
@@ -548,39 +638,30 @@ def _render_adnex_result() -> None:
 
     st.markdown("**Resultado del modelo ADNEX**")
 
-    col_metric, col_caption = st.columns([1, 2])
-    col_metric.metric(
-        "Riesgo de malignidad",
-        f"{result.malignancy_percentage:.1f} %",
+    col_mal, col_ben = st.columns(2)
+    malignancy, benign = result.outcome
+    col_mal.metric("Riesgo de malignidad", f"{malignancy:.1f} %")
+    col_ben.metric("Probabilidad de benignidad", f"{benign:.1f} %")
+
+    st.markdown(
+        '<div class="siema-bloque">El riesgo de malignidad (RM) es la '
+        "probabilidad de que la masa anexial sea maligna según el modelo "
+        "ADNEX, y la probabilidad de benignidad es la probabilidad de que sea "
+        "benigna. Ambos valores suman el 100 %.</div>",
+        unsafe_allow_html=True,
     )
-    with col_caption:
-        st.markdown(
-            "El riesgo de malignidad es la suma de tumor borderline, carcinoma "
-            "invasivo en estadio I, carcinoma invasivo en estadio II-IV y "
-            "enfermedad metastásica."
-        )
-        if result.used_ca125:
-            ca125_value = result.inputs.get("ca125")
-            st.caption(
-                f"Ecuaciones con CA-125 · CA-125 = {float(ca125_value):.1f} U/mL"
-            )
-        else:
-            st.caption("Ecuaciones sin CA-125 (modelo alternativo).")
 
-    rows = []
-    for key in CATEGORY_KEYS:
-        rows.append(
-            {
-                "Categoría": CATEGORY_LABELS[key],
-                "Probabilidad": f"{result.percentages[key]:.1f} %",
-                "Naturaleza": "Benigna" if key == "benign" else "Maligna",
-            }
+    if result.used_ca125:
+        ca125_value = result.inputs.get("ca125")
+        st.caption(
+            f"Ecuaciones con CA-125 · CA-125 = {float(ca125_value):.1f} U/mL"
         )
-    st.table(rows)
+    else:
+        st.caption("Ecuaciones sin CA-125 (modelo alternativo).")
 
-    st.caption(
-        "Los porcentajes se ajustan por el método del mayor resto para que las "
-        "cinco categorías sumen exactamente 100.0 %."
+    st.progress(
+        min(max(malignancy / 100.0, 0.0), 1.0),
+        text=f"Riesgo de malignidad {malignancy:.1f} %",
     )
 
     with st.expander("Detalle técnico del cálculo", expanded=False):
@@ -621,17 +702,7 @@ def _render_adnex_result() -> None:
         st.table(
             [{"Variable": name, "Valor": value} for name, value in variables]
         )
-
-        z1, z2, z3, z4 = result.z_scores
-        st.markdown(
-            "**Puntuaciones z**\n\n"
-            f"- **Ecuaciones:** {result.equation_set_label}\n"
-            f"- **z1 (borderline):** {z1:.4f}\n"
-            f"- **z2 (estadio I):** {z2:.4f}\n"
-            f"- **z3 (estadio II-IV):** {z3:.4f}\n"
-            f"- **z4 (metastásica):** {z4:.4f}\n"
-            "- **Categoría de referencia:** benigno (z0 = 0)"
-        )
+        st.caption(f"Ecuaciones utilizadas: {result.equation_set_label}")
 
 
 # ---------------------------------------------------------------------------

@@ -23,6 +23,15 @@ Fuentes de los coeficientes:
 La categoría "número de proyecciones papilares" se codifica de 0 a 4, donde
 4 representa "cuatro o más" proyecciones. Valores superiores se limitan a 4.
 La proporción de tejido sólido (``pst``) se expresa como fracción de 0 a 1.
+
+Presentación al usuario
+-----------------------
+El motor calcula internamente las cinco categorías del modelo (necesarias
+para obtener el Riesgo de Malignidad validado), pero la interfaz y el informe
+presentan únicamente dos resultados:
+
+* **Probabilidad de malignidad (RM)**: suma de todas las categorías malignas.
+* **Probabilidad de benignidad**: probabilidad de la categoría benigna.
 """
 
 from __future__ import annotations
@@ -83,6 +92,21 @@ class ADNEXResult:
     def malignancy_percentage(self) -> float:
         """Riesgo de malignidad coherente con los porcentajes por categoría."""
         return round(100.0 - self.percentages["benign"], 1)
+
+    @property
+    def benign_percentage(self) -> float:
+        """Probabilidad de benignidad en porcentaje."""
+        return self.percentages["benign"]
+
+    @property
+    def outcome(self) -> tuple[float, float]:
+        """Par (malignidad, benignidad) en porcentajes.
+
+        Es el resultado que se presenta al usuario: riesgo de malignidad y
+        probabilidad de benignidad, sin desglosar por categorías.
+        """
+
+        return self.malignancy_percentage, self.benign_percentage
 
     @property
     def equation_set_label(self) -> str:

@@ -29,6 +29,8 @@ from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 from reportlab.lib.units import mm
 from reportlab.platypus import (
     HRFlowable,
+    Image,
+    KeepTogether,
     Paragraph,
     SimpleDocTemplate,
     Spacer,
@@ -42,12 +44,8 @@ from utils import (
     SYSTEM_RELEASE,
     SYSTEM_VERSION,
 )
-from utils.adnex_model import (
-    ADNEXResult,
-    CATEGORY_KEYS,
-    CATEGORY_LABELS,
-    MALIGNANT_CATEGORIES,
-)
+from utils.adnex_model import ADNEXResult
+from utils.assets import feature_image_path
 from utils.case_model import CaseData
 from utils.simple_rules import (
     BENIGN_FEATURE_LABELS,
@@ -62,16 +60,16 @@ TOP_MARGIN = 18 * mm
 BOTTOM_MARGIN = 20 * mm
 CONTENT_WIDTH = PAGE_WIDTH - LEFT_MARGIN - RIGHT_MARGIN
 
-NAVY = colors.HexColor("#123B5E")
-TEAL = colors.HexColor("#0F766E")
-TEXT = colors.HexColor("#1F2937")
-MUTED = colors.HexColor("#475569")
-LIGHT = colors.HexColor("#F1F5F9")
-BORDER = colors.HexColor("#CBD5E1")
-ALERT_BG = colors.HexColor("#FEF3C7")
-ALERT_BORDER = colors.HexColor("#B45309")
-DANGER_BG = colors.HexColor("#FEF2F2")
-DANGER_BORDER = colors.HexColor("#B91C1C")
+NAVY = colors.HexColor("#1F4E79")
+ACCENT = colors.HexColor("#2E7D9A")
+TEXT = colors.HexColor("#16232E")
+MUTED = colors.HexColor("#4A5C6A")
+LIGHT = colors.HexColor("#F2F6FA")
+BORDER = colors.HexColor("#C9D8E6")
+ALERT_BG = colors.HexColor("#EEF4FA")
+ALERT_BORDER = colors.HexColor("#1F4E79")
+DANGER_BG = colors.HexColor("#F7F9FB")
+DANGER_BORDER = colors.HexColor("#9B2226")
 
 _BASE_STYLES = getSampleStyleSheet()
 
@@ -159,12 +157,21 @@ STYLE_TABLE_LABEL = ParagraphStyle(
     parent=STYLE_TABLE_CELL,
     fontName="Helvetica-Bold",
 )
+STYLE_IMAGE_CAPTION = ParagraphStyle(
+    "SIEMA_ImageCaption",
+    parent=STYLE_BODY,
+    fontSize=7.2,
+    leading=9,
+    textColor=MUTED,
+    alignment=TA_LEFT,
+    spaceAfter=0,
+)
 STYLE_ALERT = ParagraphStyle(
     "SIEMA_Alert",
     parent=STYLE_BODY,
     fontSize=8.8,
     leading=12,
-    textColor=colors.HexColor("#78350F"),
+    textColor=colors.HexColor("#16324B"),
     spaceAfter=0,
 )
 STYLE_DISCLAIMER = ParagraphStyle(
@@ -172,7 +179,7 @@ STYLE_DISCLAIMER = ParagraphStyle(
     parent=STYLE_BODY,
     fontSize=8.6,
     leading=12,
-    textColor=colors.HexColor("#7F1D1D"),
+    textColor=colors.HexColor("#5C1A1D"),
     spaceAfter=0,
 )
 
@@ -292,6 +299,82 @@ def _feature_list(codes: tuple[str, ...], labels: Mapping[str, str]) -> str:
     )
 
 
+def _reference_images(
+    codes: tuple[str, ...],
+    labels: Mapping[str, str],
+    columns: int = 5,
+    image_width: float = 32 * mm,
+) -> Table | None:
+    """Construye una tabla con las imágenes de referencia de los criterios.
+
+    Solo incluye los criterios con imagen disponible. Si no hay ninguna, se
+    devuelve ``None`` para no añadir una tabla vacía al informe.
+    """
+
+    entries: list[tuple[str, str, Image]] = []
+    for code in codes:
+        path = feature_image_path(code)
+        if path is None:
+            continue
+        image = Image(str(path))
+        ratio = image.imageHeight / image.imageWidth
+        image.drawWidth = image_width
+        image.drawHeight = image_width * ratio
+        entries.append((code, labels[code], image))
+
+    if not entries:
+        return None
+
+    rows: list[list[object]] = []
+    for start in range(0, len(entries), columns):
+        chunk = entries[start : start + columns]
+        cells: list[object] = []
+        for code, label, image in chunk:
+            cells.append(
+                Table(
+                    [
+                        [image],
+                        [
+                            Paragraph(
+                                f"<b>{escape(code)}</b><br/>{escape(label)}",
+                                STYLE_IMAGE_CAPTION,
+                            )
+                        ],
+                    ],
+                    colWidths=[image_width],
+                    style=TableStyle(
+                        [
+                            ("VALIGN", (0, 0), (-1, -1), "TOP"),
+                            ("ALIGN", (0, 0), (-1, -1), "CENTER"),
+                            ("TOPPADDING", (0, 0), (-1, -1), 2),
+                            ("BOTTOMPADDING", (0, 0), (-1, -1), 2),
+                            ("LEFTPADDING", (0, 0), (-1, -1), 1),
+                            ("RIGHTPADDING", (0, 0), (-1, -1), 1),
+                        ]
+                    ),
+                )
+            )
+        # Rellena la última fila para mantener la anchura de la tabla.
+        while len(cells) < columns:
+            cells.append("")
+        rows.append(cells)
+
+    table = Table(rows, colWidths=[CONTENT_WIDTH / columns] * columns)
+    table.setStyle(
+        TableStyle(
+            [
+                ("VALIGN", (0, 0), (-1, -1), "TOP"),
+                ("ALIGN", (0, 0), (-1, -1), "CENTER"),
+                ("LEFTPADDING", (0, 0), (-1, -1), 2),
+                ("RIGHTPADDING", (0, 0), (-1, -1), 2),
+                ("TOPPADDING", (0, 0), (-1, -1), 4),
+                ("BOTTOMPADDING", (0, 0), (-1, -1), 6),
+            ]
+        )
+    )
+    return table
+
+
 def _draw_footer(canvas, doc) -> None:
     canvas.saveState()
     canvas.setStrokeColor(BORDER)
@@ -374,7 +457,7 @@ def generate_pdf_report(
         HRFlowable(
             width="100%",
             thickness=1.1,
-            color=TEAL,
+            color=ACCENT,
             spaceBefore=0,
             spaceAfter=5 * mm,
         )
@@ -494,6 +577,38 @@ def generate_pdf_report(
             )
         )
 
+        benign_images = _reference_images(
+            simple_rules.benign_features, BENIGN_FEATURE_LABELS
+        )
+        if benign_images is not None:
+            story.append(Spacer(1, 3 * mm))
+            story.append(
+                KeepTogether(
+                    [
+                        Paragraph(
+                            "Referencia visual · criterios B", STYLE_SUBTITLE
+                        ),
+                        benign_images,
+                    ]
+                )
+            )
+
+        malignant_images = _reference_images(
+            simple_rules.malignant_features, MALIGNANT_FEATURE_LABELS
+        )
+        if malignant_images is not None:
+            story.append(Spacer(1, 3 * mm))
+            story.append(
+                KeepTogether(
+                    [
+                        Paragraph(
+                            "Referencia visual · criterios M", STYLE_SUBTITLE
+                        ),
+                        malignant_images,
+                    ]
+                )
+            )
+
     # 3. Modelo ADNEX.
     story.append(Paragraph("3. Paso 2: modelo ADNEX", STYLE_SECTION))
     if adnex is None:
@@ -567,47 +682,33 @@ def generate_pdf_report(
         )
         story.append(Spacer(1, 3 * mm))
 
-        percentage_rows: list[tuple[str, str, str]] = []
-        for key in CATEGORY_KEYS:
-            percentage_rows.append(
-                (
-                    CATEGORY_LABELS[key],
-                    f"{adnex.percentages[key]:.1f} %",
-                    "Maligno" if key in MALIGNANT_CATEGORIES else "Benigno",
-                )
-            )
-        percentage_rows.append(
+        percentage_rows: list[tuple[str, str, str]] = [
             (
                 "Riesgo de malignidad (RM)",
                 f"{adnex.malignancy_percentage:.1f} %",
-                "Suma de las cuatro categorías malignas",
-            )
-        )
+                "Probabilidad de tumor maligno",
+            ),
+            (
+                "Probabilidad de benignidad",
+                f"{adnex.benign_percentage:.1f} %",
+                "Probabilidad de tumor benigno",
+            ),
+        ]
 
         probability_table = _data_table(
-            ("Categoría", "Probabilidad", "Naturaleza"),
+            ("Resultado", "Probabilidad", "Interpretación"),
             percentage_rows,
-            (CONTENT_WIDTH * 0.50, CONTENT_WIDTH * 0.17, CONTENT_WIDTH * 0.33),
-            highlight_row=6,
+            (CONTENT_WIDTH * 0.42, CONTENT_WIDTH * 0.18, CONTENT_WIDTH * 0.40),
+            highlight_row=1,
         )
         story.append(probability_table)
         story.append(Spacer(1, 2 * mm))
         story.append(
             Paragraph(
-                "El riesgo de malignidad es la suma de tumor borderline, "
-                "carcinoma invasivo en estadio I, carcinoma invasivo en estadio "
-                "II-IV y enfermedad metastásica. Los porcentajes se han ajustado "
-                "para que el total de las cinco categorías sea exactamente 100.0 %.",
-                STYLE_SMALL,
-            )
-        )
-
-        z1, z2, z3, z4 = adnex.z_scores
-        story.append(
-            Paragraph(
-                "Trazabilidad del cálculo: "
-                f"z1 = {z1:.4f}; z2 = {z2:.4f}; z3 = {z3:.4f}; z4 = {z4:.4f}. "
-                "Categoría de referencia: benigno (z0 = 0).",
+                "El riesgo de malignidad (RM) es la probabilidad de que la masa "
+                "anexial sea maligna según el modelo ADNEX; la probabilidad de "
+                "benignidad es la probabilidad de que sea benigna. Ambos "
+                "valores suman el 100 %.",
                 STYLE_SMALL,
             )
         )

@@ -15,6 +15,7 @@ from utils.adnex_model import (
     calculate_adnex,
     calculate_solid_proportion,
 )
+from utils.assets import FEATURE_IMAGE_CODES, feature_image_path
 from utils.case_model import (
     SIDE_LEFT,
     SIDE_OPTIONS,
@@ -188,6 +189,49 @@ class ADNEXPublishedCasesTests(unittest.TestCase):
             )
 
 
+class ADNEXBinaryOutcomeTests(unittest.TestCase):
+    """Presentación binaria: riesgo de malignidad y probabilidad de benignidad."""
+
+    def test_outcome_sums_to_one_hundred(self) -> None:
+        result = calculate_adnex(
+            age=59,
+            ca125=153,
+            mdl=59,
+            pst=1.0,
+            tcl=0,
+            nps=0,
+            sha=0,
+            asc=1,
+            onc=1,
+        )
+
+        malignancy, benign = result.outcome
+
+        self.assertEqual(malignancy, 95.3)
+        self.assertEqual(benign, 4.7)
+        self.assertEqual(round(malignancy + benign, 1), 100.0)
+        self.assertEqual(result.benign_percentage, benign)
+
+    def test_outcome_matches_published_case_2(self) -> None:
+        result = calculate_adnex(
+            age=48,
+            ca125=22,
+            mdl=66,
+            pst=27 / 66,
+            tcl=0,
+            nps=1,
+            sha=0,
+            asc=0,
+            onc=1,
+        )
+
+        malignancy, benign = result.outcome
+
+        self.assertEqual(malignancy, 40.9)
+        self.assertEqual(benign, 59.1)
+        self.assertEqual(round(malignancy + benign, 1), 100.0)
+
+
 class ADNEXInputHandlingTests(unittest.TestCase):
     base_inputs = {
         "age": 50,
@@ -307,6 +351,23 @@ class SolidProportionTests(unittest.TestCase):
         self.assertAlmostEqual(result.probabilities["benign"], 0.591, delta=0.001)
 
 
+class ReferenceImageTests(unittest.TestCase):
+    """Imágenes de referencia de las IOTA Simple Rules."""
+
+    def test_every_criterion_has_a_reference_image(self) -> None:
+        for code in FEATURE_IMAGE_CODES:
+            with self.subTest(code=code):
+                path = feature_image_path(code)
+                self.assertIsNotNone(path, f"Falta la imagen de {code}")
+                assert path is not None
+                self.assertTrue(path.is_file())
+                self.assertGreater(path.stat().st_size, 1000)
+
+    def test_unknown_code_has_no_image(self) -> None:
+        self.assertIsNone(feature_image_path("B99"))
+        self.assertIsNone(feature_image_path(""))
+
+
 class CaseDataTests(unittest.TestCase):
     """Datos del caso anonimizado."""
 
@@ -422,6 +483,32 @@ class PDFReportTests(unittest.TestCase):
         )
 
         self.assertTrue(pdf.startswith(b"%PDF"))
+        self.assertGreater(len(pdf), 3000)
+
+    def test_pdf_with_reference_images_is_generated(self) -> None:
+        simple_rules = evaluate_simple_rules({"B1": True, "B3": True}, {"M2": True})
+        adnex = calculate_adnex(
+            age=59,
+            ca125=153,
+            mdl=59,
+            pst=1.0,
+            tcl=0,
+            nps=0,
+            sha=0,
+            asc=1,
+            onc=1,
+        )
+
+        pdf = generate_pdf_report(
+            case_data=self._case_data(),
+            simple_rules=simple_rules,
+            adnex=adnex,
+            adnex_requested=True,
+            evaluation_date=datetime(2026, 1, 15, 10, 30),
+        )
+
+        self.assertTrue(pdf.startswith(b"%PDF"))
+        # Las imágenes aumentan el tamaño del informe respecto a uno sin ellas.
         self.assertGreater(len(pdf), 3000)
 
 

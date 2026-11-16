@@ -20,6 +20,13 @@ obligatorio de apoyo a la decisión clínica.
 
 ## Interfaz
 
+### Identidad visual
+
+Estética clínica y formal: fondo **blanco**, azul institucional (`#1F4E79`) como
+color primario, tipografía sans serif y fichas de hallazgo con borde azul
+(reglas B) o rojo oscuro (reglas M). El tema se define en
+`.streamlit/config.toml`.
+
 ### Cabecera
 
 - Título **«Calculadora IOTA · Apoyo a la Decisión Clínica»**.
@@ -40,6 +47,11 @@ obligatorio de apoyo a la decisión clínica.
 
 - Dos columnas: **Reglas B (benignas)** (B1–B5) y **Reglas M (malignas)**
   (M1–M5).
+- Cada criterio se presenta en una ficha con su **imagen ecográfica de
+  referencia** (panel de ejemplo) y su interruptor de presencia.
+  Los recursos se encuentran en `assets/iota_simple_rules/` y se localizan
+  mediante `utils/assets.py`; si el directorio no está disponible, la
+  interfaz funciona igualmente sin imágenes.
 - Botón **«Evaluar Simple Rules»** con la clasificación resultante:
   - **Benigno:** al menos un criterio B y ningún criterio M.
   - **Maligno:** al menos un criterio M y ningún criterio B.
@@ -59,17 +71,22 @@ obligatorio de apoyo a la decisión clínica.
   **N° de proyecciones papilares** (`nps`, saturado a 4), **Sombras acústicas**
   (`sha`), **Ascitis** (`asc`) y **Ecografía en centro oncológico
   especializado** (`onc`).
-- Botón **«Calcular ADNEX»**: muestra el riesgo de malignidad, el desglose de
-  las cinco categorías y el detalle técnico (variables y puntuaciones z).
+- Botón **«Calcular ADNEX»**: muestra el resultado en formato **binario**:
+  - **Riesgo de malignidad (RM)** en porcentaje.
+  - **Probabilidad de benignidad** en porcentaje.
+  - Ambos valores suman el 100 %.
+  - Barra de progreso con el RM y un desplegable «Detalle técnico del
+    cálculo» con las variables del modelo y las ecuaciones utilizadas.
 
 ### Informe consolidado
 
 - Sección inferior con **«Descargar informe PDF»**. El PDF se genera en
   memoria (`BytesIO`), sin escribir datos en disco, e incluye:
   1. Datos anonimizados del caso.
-  2. Resultado de las IOTA Simple Rules con el desglose de criterios B y M.
-  3. Desglose de riesgo ADNEX con el riesgo de malignidad y las
-     puntuaciones z (cuando se ha calculado).
+  2. Resultado de las IOTA Simple Rules con el desglose de criterios B y M y
+     las **imágenes de referencia** de los hallazgos marcados.
+  3. Desglose de riesgo ADNEX con el riesgo de malignidad y la probabilidad de
+     benignidad (cuando se ha calculado).
   4. Referencias oficiales.
   5. Advertencia legal de apoyo a la decisión clínica.
 
@@ -90,14 +107,19 @@ calculadora_modelo_iota/
 ├── requirements.txt            # Dependencias del proyecto
 ├── README.md
 ├── .gitignore
+├── .streamlit/
+│   └── config.toml             # Tema visual (blanco / azul institucional)
+├── assets/
+│   └── iota_simple_rules/      # Imágenes ecográficas de referencia B1-B5, M1-M5
 ├── utils/
 │   ├── __init__.py             # Metadatos y versión del sistema
 │   ├── simple_rules.py         # IOTA Simple Rules
 │   ├── adnex_model.py          # Ecuaciones y cálculo del modelo ADNEX
 │   ├── case_model.py           # Datos anonimizados del caso
+│   ├── assets.py               # Localización de las imágenes de referencia
 │   └── pdf_generator.py        # Informe PDF consolidado
 └── tests/
-    └── test_models.py          # Pruebas de modelos, caso y PDF
+    └── test_models.py          # Pruebas de modelos, caso, imágenes y PDF
 ```
 
 ---
@@ -155,6 +177,8 @@ Las pruebas incluyen:
   - Caso 2: benigno 59.1 %, borderline 18.7 %, estadio I 13.3 %,
     estadio II-IV 5.9 %, metastásico 3.0 %, RM 40.9 %.
 - Coherencia de porcentajes y del Riesgo de Malignidad.
+- Presentación binaria del resultado: riesgo de malignidad y probabilidad de
+  benignidad, cuya suma es exactamente 100.0 %.
 - Activación de las ecuaciones sin CA-125 cuando el valor es `None` o `<= 0`.
 - Limitación de las proyecciones papilares a 4.
 - Validación de rangos clínicos.
@@ -162,7 +186,9 @@ Las pruebas incluyen:
   identificador anonimizado).
 - Cálculo de la proporción de tejido sólido a partir de los dos diámetros en
   milímetros, con limitación al 100 % ante mediciones inconsistentes.
-- Generación del PDF consolidado con ADNEX, sin ADNEX y sin Simple Rules.
+- Existencia de la imagen de referencia de cada criterio (B1–B5, M1–M5).
+- Generación del PDF consolidado con ADNEX, sin ADNEX y sin Simple Rules, con
+  las imágenes de referencia de los hallazgos marcados.
 
 ---
 
@@ -180,15 +206,19 @@ Las pruebas incluyen:
 
 ### Modelo ADNEX
 
-Categorías estimadas:
+El motor ADNEX calcula internamente las cinco categorías del modelo oficial
+(benigno, borderline, carcinoma invasivo en estadio I, carcinoma invasivo en
+estadio II-IV y enfermedad metastásica), necesarias para obtener el Riesgo de
+Malignidad validado.
 
-1. Benigno.
-2. Tumor borderline (limítrofe).
-3. Carcinoma invasivo en estadio I.
-4. Carcinoma invasivo en estadio II-IV.
-5. Enfermedad metastásica.
+La **presentación al usuario es binaria** y no desglosa los estadios:
 
-El Riesgo de Malignidad es la suma de las categorías 2 a 5.
+| Resultado presentado | Significado |
+| --- | --- |
+| **Riesgo de malignidad (RM)** | Probabilidad de tumor maligno. |
+| **Probabilidad de benignidad** | Probabilidad de tumor benigno. |
+
+Ambos valores se muestran como porcentajes que suman exactamente 100.0 %.
 
 Variables del modelo:
 
@@ -221,8 +251,9 @@ resultado = calculate_adnex(
     ca125=153,
 )
 
-print(resultado.percentages)
-print(resultado.malignancy_percentage)
+print(resultado.malignancy_percentage)  # 95.3
+print(resultado.benign_percentage)      # 4.7
+print(resultado.outcome)               # (95.3, 4.7)
 ```
 
 La proporción de tejido sólido se obtiene a partir de las medidas en
