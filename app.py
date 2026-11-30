@@ -323,7 +323,7 @@ def _render_case_section() -> dict[str, object]:
 
     with col_left:
         identifier = st.text_input(
-            "Identificador (anonimizado)",
+            "Identificador de la paciente",
             value="",
             max_chars=MAX_IDENTIFIER_LENGTH,
             placeholder="p. ej. CASO-2026-001",

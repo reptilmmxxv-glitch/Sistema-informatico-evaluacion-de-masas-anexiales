@@ -37,7 +37,7 @@ color primario, tipografía sans serif y fichas de hallazgo con borde azul
 
 | Campo | Tipo | Notas |
 | --- | --- | --- |
-| Identificador (anonimizado) | Texto | Código libre del caso, máximo 64 caracteres |
+| Identificador de la paciente | Texto | Código libre del caso, máximo 64 caracteres |
 | Edad (años) | Número | 18–100 |
 | Fecha del estudio ecográfico | Fecha | No puede ser futura |
 | Lado | Selector | No especificado / Izquierdo / Derecho |
@@ -307,7 +307,7 @@ provienen de las ecuaciones oficiales publicadas por el grupo IOTA.
 
 ## Versión
 
-**SIEMA v1.0.0 — Sprint 1**
+**SIEMA v1.0.0 — Sprint 2**
 
 Implementación académica desarrollada como parte de un proyecto universitario.
 Los modelos implementados son herramientas de estimación de riesgo; su

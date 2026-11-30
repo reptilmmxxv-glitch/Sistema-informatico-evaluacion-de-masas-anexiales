@@ -397,7 +397,7 @@ def _draw_footer(canvas, doc) -> None:
 
 def _case_rows(case_data: CaseData) -> list[tuple[str, str]]:
     rows = [
-        ("Identificador (anonimizado)", case_data.display_identifier),
+        ("Identificador de la paciente", case_data.display_identifier),
         ("Edad", f"{case_data.age} años"),
         ("Fecha del estudio ecográfico", case_data.study_date.strftime("%d/%m/%Y")),
         ("Lado", case_data.side),
