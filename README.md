@@ -83,12 +83,11 @@ color primario, tipografía sans serif y fichas de hallazgo con borde azul
 - Sección inferior con **«Descargar informe PDF»**. El PDF se genera en
   memoria (`BytesIO`), sin escribir datos en disco, e incluye:
   1. Datos anonimizados del caso.
-  2. Resultado de las IOTA Simple Rules con el desglose de criterios B y M y
-     las **imágenes de referencia** de los hallazgos marcados.
+  2. Resultado de las IOTA Simple Rules con el desglose de criterios B y M.
   3. Desglose de riesgo ADNEX con el riesgo de malignidad y la probabilidad de
      benignidad (cuando se ha calculado).
   4. Referencias oficiales.
-  5. Advertencia legal de apoyo a la decisión clínica.
+  5. Aviso de apoyo a la decisión clínica.
 
 ### Barra lateral
 
@@ -187,8 +186,7 @@ Las pruebas incluyen:
 - Cálculo de la proporción de tejido sólido a partir de los dos diámetros en
   milímetros, con limitación al 100 % ante mediciones inconsistentes.
 - Existencia de la imagen de referencia de cada criterio (B1–B5, M1–M5).
-- Generación del PDF consolidado con ADNEX, sin ADNEX y sin Simple Rules, con
-  las imágenes de referencia de los hallazgos marcados.
+- Generación del PDF consolidado con ADNEX, sin ADNEX y sin Simple Rules.
 
 ---
 

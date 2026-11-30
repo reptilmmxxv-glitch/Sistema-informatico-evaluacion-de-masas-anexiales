@@ -485,7 +485,7 @@ class PDFReportTests(unittest.TestCase):
         self.assertTrue(pdf.startswith(b"%PDF"))
         self.assertGreater(len(pdf), 3000)
 
-    def test_pdf_with_reference_images_is_generated(self) -> None:
+    def test_pdf_with_selected_criteria_is_generated(self) -> None:
         simple_rules = evaluate_simple_rules({"B1": True, "B3": True}, {"M2": True})
         adnex = calculate_adnex(
             age=59,
@@ -508,7 +508,6 @@ class PDFReportTests(unittest.TestCase):
         )
 
         self.assertTrue(pdf.startswith(b"%PDF"))
-        # Las imágenes aumentan el tamaño del informe respecto a uno sin ellas.
         self.assertGreater(len(pdf), 3000)
 
 
