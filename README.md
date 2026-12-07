@@ -305,7 +305,7 @@ provienen de las ecuaciones oficiales publicadas por el grupo IOTA.
 
 ## Versión
 
-**SIEMA v1.0.0 — Sprint 2**
+**SIEMA v1.0.0 — Sprint 3**
 
 Implementación académica desarrollada como parte de un proyecto universitario.
 Los modelos implementados son herramientas de estimación de riesgo; su
