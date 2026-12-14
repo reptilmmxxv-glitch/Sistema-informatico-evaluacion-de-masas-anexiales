@@ -11,6 +11,10 @@ escritura de datos clínicos en disco. Incluye:
 4. Referencias oficiales.
 5. Aviso obligatorio de apoyo a la decisión clínica (CDSS).
 
+Las fechas y horas del informe se expresan en la zona horaria de Santiago de
+Chile (``America/Santiago``), con independencia de la zona horaria del
+servidor que ejecute la aplicación.
+
 No se admiten ni se incluyen nombres, documentos de identidad, números de
 historia clínica ni otros identificadores del paciente.
 """
@@ -49,6 +53,7 @@ from utils.simple_rules import (
     MALIGNANT_FEATURE_LABELS,
     SimpleRulesResult,
 )
+from utils.time_utils import TIMEZONE_LABEL, localize
 
 PAGE_WIDTH = A4[0]
 LEFT_MARGIN = 18 * mm
@@ -163,7 +168,7 @@ STYLE_DISCLAIMER = ParagraphStyle(
 
 
 def _format_date(value: datetime) -> str:
-    return value.strftime("%d/%m/%Y a las %H:%M")
+    return f"{value.strftime('%d/%m/%Y a las %H:%M')} ({TIMEZONE_LABEL})"
 
 
 def _format_number(value: object, decimals: int, suffix: str = "") -> str:
@@ -333,7 +338,7 @@ def generate_pdf_report(
         Contenido binario del PDF listo para su descarga.
     """
 
-    report_date = evaluation_date or datetime.now()
+    report_date = localize(evaluation_date)
     buffer = BytesIO()
 
     document = SimpleDocTemplate(

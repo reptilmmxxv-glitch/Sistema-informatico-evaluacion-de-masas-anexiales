@@ -88,6 +88,9 @@ color primario, tipografía sans serif y fichas de hallazgo con borde azul
      benignidad (cuando se ha calculado).
   4. Referencias oficiales.
   5. Aviso de apoyo a la decisión clínica.
+- La fecha y hora de generación se expresan en la zona horaria de **Santiago
+  de Chile** (`America/Santiago`), también en el nombre del archivo, con
+  independencia de la zona horaria del servidor.
 
 ### Barra lateral
 
@@ -116,9 +119,11 @@ calculadora_modelo_iota/
 │   ├── adnex_model.py          # Ecuaciones y cálculo del modelo ADNEX
 │   ├── case_model.py           # Datos anonimizados del caso
 │   ├── assets.py               # Localización de las imágenes de referencia
+│   ├── time_utils.py           # Zona horaria de Santiago de Chile
 │   └── pdf_generator.py        # Informe PDF consolidado
 └── tests/
-    └── test_models.py          # Pruebas de modelos, caso, imágenes y PDF
+    ├── test_models.py          # Pruebas de modelos, caso, imágenes y PDF
+    └── test_time_utils.py      # Pruebas de la zona horaria de Santiago
 ```
 
 ---
@@ -126,7 +131,9 @@ calculadora_modelo_iota/
 ## Requisitos e instalación
 
 - Python 3.10 o superior (probado con Python 3.12).
-- Dependencias: `streamlit`, `pandas`, `numpy`, `reportlab`.
+- Dependencias fijadas en `requirements.txt`: `streamlit==1.57.0`,
+  `pandas==2.2.2`, `numpy==2.0.2`, `reportlab==4.5.1` y `tzdata==2026.6`
+  (reglas de zona horaria de Chile en Windows y Linux).
 
 ```bash
 python -m venv venv
@@ -159,6 +166,37 @@ defecto, `http://localhost:8501`).
 
 ---
 
+## Despliegue en Streamlit Community Cloud
+
+La aplicación está preparada para desplegarse en
+[Streamlit Community Cloud](https://share.streamlit.io):
+
+1. Inicie sesión en `share.streamlit.io` con la cuenta de GitHub propietaria
+   del repositorio (se requieren permisos de administrador).
+2. Cree una aplicación nueva y seleccione el repositorio, la rama `main` y el
+   archivo de entrada `app.py`.
+3. En **Advanced settings**, seleccione **Python 3.12** (la versión de Python
+   solo puede elegirse al desplegar; para cambiarla después hay que borrar y
+   volver a desplegar la aplicación).
+4. Pulse **Deploy**.
+
+Notas de funcionamiento:
+
+- Las versiones de `requirements.txt` están fijadas para reproducir en la nube
+  el entorno validado localmente.
+- Community Cloud ejecuta las aplicaciones en Estados Unidos; por eso las
+  fechas y horas del informe se convierten explícitamente a la hora de
+  Santiago de Chile (`America/Santiago`).
+- La aplicación se hiberna tras 12 horas sin tráfico; el primer acceso puede
+  tardar en despertarla.
+- Si el repositorio es público, la aplicación será pública por defecto. El
+  acceso puede restringirse desde **Settings → Sharing** (solo se permite una
+  aplicación privada a la vez).
+- La herramienta está pensada para datos anonimizados; no introduzca nombres,
+  documentos de identidad ni números de historia clínica.
+
+---
+
 ## Pruebas
 
 ```bash
@@ -187,6 +225,8 @@ Las pruebas incluyen:
   milímetros, con limitación al 100 % ante mediciones inconsistentes.
 - Existencia de la imagen de referencia de cada criterio (B1–B5, M1–M5).
 - Generación del PDF consolidado con ADNEX, sin ADNEX y sin Simple Rules.
+- Conversión de fechas y horas a la zona horaria de Santiago de Chile
+  (`America/Santiago`), incluida la conversión desde UTC.
 
 ---
 
@@ -305,7 +345,7 @@ provienen de las ecuaciones oficiales publicadas por el grupo IOTA.
 
 ## Versión
 
-**SIEMA v1.0.0 — Sprint 3**
+**SIEMA v1.0.0 — Sprint 4**
 
 Implementación académica desarrollada como parte de un proyecto universitario.
 Los modelos implementados son herramientas de estimación de riesgo; su

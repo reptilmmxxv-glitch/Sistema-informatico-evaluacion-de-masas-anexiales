@@ -26,12 +26,13 @@ del componente sólido (mm)". La proporción de tejido sólido (``pst``) se
 calcula internamente como componente_sólido / diámetro_lesión.
 
 La aplicación no almacena datos en disco ni solicita identificadores del
-paciente. El informe PDF se genera en memoria para su descarga.
+paciente. El informe PDF se genera en memoria para su descarga. Las fechas y
+horas de evaluación se expresan en la zona horaria de Santiago de Chile.
 """
 
 from __future__ import annotations
 
-from datetime import date, datetime
+from datetime import date
 
 import streamlit as st
 
@@ -56,6 +57,7 @@ from utils.simple_rules import (
     MALIGNANT_FEATURE_LABELS,
     evaluate_simple_rules,
 )
+from utils.time_utils import TIMEZONE_LABEL, now_santiago
 
 APP_TITLE = "Calculadora IOTA · Apoyo a la Decisión Clínica"
 
@@ -259,7 +261,7 @@ def _render_sidebar() -> None:
         st.divider()
         st.button(
             "Limpiar sesión / Nueva evaluación",
-            use_container_width=True,
+            width="stretch",
             type="primary",
             key=_key("reset_sidebar"),
             on_click=_reset_session,
@@ -418,7 +420,7 @@ def _render_simple_rules_section() -> None:
     if st.button(
         "Evaluar Simple Rules",
         type="primary",
-        use_container_width=True,
+        width="stretch",
         key=_key("evaluate_simple_rules"),
     ):
         try:
@@ -428,7 +430,7 @@ def _render_simple_rules_section() -> None:
             return
         st.session_state.sr_result = result
         st.session_state.sr_flags = (dict(benign_flags), dict(malignant_flags))
-        st.session_state.evaluation_date = datetime.now()
+        st.session_state.evaluation_date = now_santiago()
 
     result = st.session_state.sr_result
     if result is None:
@@ -588,7 +590,7 @@ def _render_adnex_section(case_values: dict[str, object]) -> None:
     if st.button(
         "Calcular ADNEX",
         type="primary",
-        use_container_width=True,
+        width="stretch",
         key=_key("calculate_adnex"),
     ):
         try:
@@ -626,7 +628,7 @@ def _render_adnex_section(case_values: dict[str, object]) -> None:
             "onc": bool(onc),
             "ca125": float(ca125) if ca125 else None,
         }
-        st.session_state.evaluation_date = datetime.now()
+        st.session_state.evaluation_date = now_santiago()
 
     _render_adnex_result()
 
@@ -715,7 +717,8 @@ def _render_report_section(case_data: CaseData | None) -> None:
     st.caption(
         "Informe PDF generado íntegramente en memoria, con los datos "
         "anonimizados del caso, el resultado de las reglas simples, el "
-        "desglose de riesgo ADNEX y el aviso legal obligatorio."
+        "desglose de riesgo ADNEX y el aviso legal obligatorio. Las fechas y "
+        f"horas se expresan en la {TIMEZONE_LABEL}."
     )
 
     if case_data is None:
@@ -725,7 +728,7 @@ def _render_report_section(case_data: CaseData | None) -> None:
     simple_rules = st.session_state.sr_result
     adnex = st.session_state.adnex_result
     adnex_requested = bool(st.session_state.get("adnex_requested"))
-    evaluation_date = st.session_state.evaluation_date or datetime.now()
+    evaluation_date = st.session_state.evaluation_date or now_santiago()
 
     if simple_rules is None:
         st.info(
@@ -752,7 +755,7 @@ def _render_report_section(case_data: CaseData | None) -> None:
         data=pdf_bytes,
         file_name=file_name,
         mime="application/pdf",
-        use_container_width=True,
+        width="stretch",
         type="primary",
         key=_key("download_report"),
     )
