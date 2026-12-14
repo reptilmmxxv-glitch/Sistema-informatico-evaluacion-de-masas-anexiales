@@ -73,6 +73,7 @@ LEGAL_NOTICE = (
 
 LABEL_LESION_DIAMETER = "Diámetro máximo de la lesión (mm)"
 LABEL_SOLID_DIAMETER = "Diámetro máximo del componente sólido (mm)"
+PAPILLARY_PROJECTION_OPTIONS: tuple[str, ...] = ("0", "1", "2", "3", "4 o más")
 
 _STATE_DEFAULTS: dict[str, object] = {
     "generation": 0,
@@ -571,15 +572,20 @@ def _render_adnex_section(case_values: dict[str, object]) -> None:
             "Más de 10 lóculos quísticos",
             key=_key("tcl"),
         )
-        nps = st.number_input(
+        nps_label = st.selectbox(
             "N° de proyecciones papilares",
-            min_value=0,
-            max_value=4,
-            value=int(defaults.get("nps", 0)),
-            step=1,
-            help="El valor 4 representa cuatro o más proyecciones papilares.",
+            options=PAPILLARY_PROJECTION_OPTIONS,
+            index=min(
+                int(defaults.get("nps", 0)),
+                len(PAPILLARY_PROJECTION_OPTIONS) - 1,
+            ),
+            help=(
+                "Seleccione de 0 a 3, o «4 o más». El modelo agrupa las "
+                "cuatro o más proyecciones papilares en una sola categoría."
+            ),
             key=_key("nps"),
         )
+        nps = PAPILLARY_PROJECTION_OPTIONS.index(str(nps_label))
         sha = st.checkbox(
             "Sombras acústicas",
             key=_key("sha"),
@@ -690,7 +696,9 @@ def _render_adnex_result() -> None:
             ),
             (
                 "Proyecciones papilares",
-                format_papillary_projections(result.inputs["nps"]),
+                format_papillary_projections(
+                    result.inputs.get("nps_entered", result.inputs["nps"])
+                ),
             ),
             ("Sombras acústicas", "Sí" if result.inputs["sha"] else "No"),
             ("Ascitis", "Sí" if result.inputs["asc"] else "No"),

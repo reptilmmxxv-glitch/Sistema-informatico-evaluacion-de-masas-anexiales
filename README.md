@@ -70,9 +70,9 @@ color primario, tipografía sans serif y fichas de hallazgo con borde azul
   - **Diámetro máximo del componente sólido (mm)**, con cálculo interno
     automático de la proporción sólida `pst = componente_sólido / diámetro_lesión`.
 - Variables clínicas y ecográficas: **Más de 10 lóculos quísticos** (`tcl`),
-  **N° de proyecciones papilares** (`nps`, saturado a 4), **Sombras acústicas**
-  (`sha`), **Ascitis** (`asc`) y **Ecografía en centro oncológico
-  especializado** (`onc`).
+  **N° de proyecciones papilares** (`nps`, selector con las opciones 0, 1, 2,
+  3 y «4 o más»), **Sombras acústicas** (`sha`), **Ascitis** (`asc`) y
+  **Ecografía en centro oncológico especializado** (`onc`).
 - Botón **«Calcular ADNEX»**: muestra el resultado en formato **binario**:
   - **Riesgo de malignidad (RM)** en porcentaje.
   - **Probabilidad de benignidad** en porcentaje.
@@ -219,8 +219,11 @@ Las pruebas incluyen:
 - Presentación binaria del resultado: riesgo de malignidad y probabilidad de
   benignidad, cuya suma es exactamente 100.0 %.
 - Activación de las ecuaciones sin CA-125 cuando el valor es `None` o `<= 0`.
-- Limitación de las proyecciones papilares a 4 y presentación del valor 4 como
-  «4 o más» en la interfaz y en el informe.
+- Agrupación de las proyecciones papilares: 0–3 se usan tal cual y 4 o más
+  comparten la categoría «4 o más», que se muestra en la interfaz y en el
+  informe.
+- Prueba de interfaz con `AppTest`: el selector ofrece 0, 1, 2, 3 y «4 o más»,
+  y al elegir la categoría agrupada el cálculo ADNEX se ejecuta.
 - Validación de rangos clínicos.
 - Validación de los datos del caso (edad, lado, fecha no futura,
   identificador anonimizado).
@@ -272,7 +275,7 @@ Variables del modelo:
 | `mdl` | Diámetro máximo de la lesión | mm (> 0) |
 | `pst` | Proporción de tejido sólido | 0–1; se calcula como `componente_sólido / mdl` |
 | `tcl` | Más de 10 lóculos quísticos | 0/1 |
-| `nps` | Número de proyecciones papilares | 0–4; el valor 4 se muestra como «4 o más» |
+| `nps` | Número de proyecciones papilares | Selector: 0, 1, 2, 3 o «4 o más»; desde 4 se agrupa en una sola categoría |
 | `sha` | Sombras acústicas | 0/1 |
 | `asc` | Ascitis | 0/1 |
 | `onc` | Ecografía en centro oncológico especializado | 0/1 |

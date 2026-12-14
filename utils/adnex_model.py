@@ -20,8 +20,9 @@ Fuentes de los coeficientes:
     CA-125. BMJ. 2020;370:m2614. doi:10.1136/bmj.m2614 (apéndice web,
     ecuaciones sin CA-125).
 
-La categoría "número de proyecciones papilares" se codifica de 0 a 4, donde
-4 representa "cuatro o más" proyecciones. Valores superiores se limitan a 4.
+La categoría "número de proyecciones papilares" acepta cualquier entero no
+negativo. Los valores de 4 en adelante se agrupan en la categoría "cuatro o
+más" (4+) del modelo.
 La proporción de tejido sólido (``pst``) se expresa como fracción de 0 a 1.
 
 Presentación al usuario
@@ -62,6 +63,9 @@ MALIGNANT_CATEGORIES: tuple[str, ...] = (
     "stage_ii_iv",
     "metastatic",
 )
+
+PAPILLARY_PROJECTIONS_GROUPED = 4
+"""Valor desde el cual las proyecciones papilares se agrupan como «4 o más»."""
 
 
 @dataclass(frozen=True)
@@ -147,7 +151,7 @@ def _validate_inputs(
     asc: object,
     onc: object,
     ca125: object,
-) -> tuple[float, float, float, int, int, int, int, int, float | None]:
+) -> tuple[float, float, float, int, int, int, int, int, int, float | None]:
     age_value = _as_finite_float(age, "age")
     if not 18.0 <= age_value <= 100.0:
         raise ValueError("'age' debe estar entre 18 y 100 años.")
@@ -171,8 +175,9 @@ def _validate_inputs(
     if nps_value < 0.0:
         raise ValueError("'nps' no puede ser negativo.")
     # El modelo agrupa "cuatro o más" proyecciones papilares en una sola
-    # categoría; por ello el valor se limita superiormente a 4.
-    nps_value_int = min(int(nps_value), 4)
+    # categoría; se conserva además el número ingresado para mostrarlo.
+    nps_entered = int(nps_value)
+    nps_grouped = min(nps_entered, PAPILLARY_PROJECTIONS_GROUPED)
 
     ca125_value: float | None
     if ca125 is None:
@@ -188,7 +193,8 @@ def _validate_inputs(
         mdl_value,
         pst_value,
         tcl_value,
-        nps_value_int,
+        nps_grouped,
+        nps_entered,
         sha_value,
         asc_value,
         onc_value,
@@ -392,7 +398,8 @@ def calculate_adnex(
             :func:`calculate_solid_proportion` a partir del mayor diámetro del
             componente sólido y del mayor diámetro de la lesión.
         tcl: Más de 10 lóculos (0/1).
-        nps: Número de proyecciones papilares. Se limita a 4 ("4 o más").
+        nps: Número de proyecciones papilares (entero >= 0). Los valores de 4 en
+            adelante se agrupan en la categoría "4 o más".
         sha: Sombras acústicas (0/1).
         asc: Ascitis (0/1).
         onc: Evaluación en centro oncológico (0/1).
@@ -413,7 +420,8 @@ def calculate_adnex(
         mdl_value,
         pst_value,
         tcl_value,
-        nps_value,
+        nps_grouped,
+        nps_entered,
         sha_value,
         asc_value,
         onc_value,
@@ -438,7 +446,7 @@ def calculate_adnex(
             log2_mdl=log2_mdl,
             pst=pst_value,
             tcl=tcl_value,
-            nps=nps_value,
+            nps=nps_grouped,
             sha=sha_value,
             asc=asc_value,
             onc=onc_value,
@@ -450,7 +458,7 @@ def calculate_adnex(
             log2_ca125=math.log2(ca125_value),
             pst=pst_value,
             tcl=tcl_value,
-            nps=nps_value,
+            nps=nps_grouped,
             sha=sha_value,
             asc=asc_value,
             onc=onc_value,
@@ -466,7 +474,8 @@ def calculate_adnex(
             "mdl": mdl_value,
             "pst": pst_value,
             "tcl": float(tcl_value),
-            "nps": float(nps_value),
+            "nps": float(nps_grouped),
+            "nps_entered": float(nps_entered),
             "sha": float(sha_value),
             "asc": float(asc_value),
             "onc": float(onc_value),
@@ -518,27 +527,31 @@ def calculate_solid_proportion(
 
 
 def format_papillary_projections(value: object) -> str:
-    """Devuelve el número de proyecciones papilares para mostrar.
+    """Devuelve la categoría de proyecciones papilares para mostrar.
 
-    El modelo agrupa «cuatro o más» proyecciones papilares en una sola
-    categoría, por lo que el valor 4 se presenta como «4 o más».
+    La interfaz ofrece las opciones 0, 1, 2, 3 y «4 o más». El modelo agrupa
+    desde 4 proyecciones en una sola categoría, que es la que se presenta en
+    la interfaz y en el informe.
 
     Args:
         value: Número de proyecciones papilares registrado.
 
     Returns:
-        El valor listo para mostrar en la interfaz o en el informe.
+        ``"0"``–``"3"`` o ``"4 o más"``, y ``"No disponible"`` si el valor es
+        ``None`` o inválido.
     """
 
     if value is None:
         return "No disponible"
     try:
-        nps = int(value)
+        numeric = float(value)
     except (TypeError, ValueError):
         return "No disponible"
-    if nps >= 4:
+    if not math.isfinite(numeric) or not numeric.is_integer() or numeric < 0.0:
+        return "No disponible"
+    if numeric >= PAPILLARY_PROJECTIONS_GROUPED:
         return "4 o más"
-    return str(max(nps, 0))
+    return str(int(numeric))
 
 
 __all__ = [
@@ -546,6 +559,7 @@ __all__ = [
     "CATEGORY_KEYS",
     "CATEGORY_LABELS",
     "MALIGNANT_CATEGORIES",
+    "PAPILLARY_PROJECTIONS_GROUPED",
     "calculate_adnex",
     "calculate_solid_proportion",
     "format_papillary_projections",

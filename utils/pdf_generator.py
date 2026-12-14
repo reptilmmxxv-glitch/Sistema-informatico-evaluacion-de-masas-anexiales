@@ -524,7 +524,9 @@ def generate_pdf_report(
                     ),
                     (
                         "Proyecciones papilares",
-                        format_papillary_projections(adnex.inputs.get("nps")),
+                        format_papillary_projections(
+                            adnex.inputs.get("nps_entered", adnex.inputs.get("nps"))
+                        ),
                     ),
                     (
                         "Sombras acústicas",

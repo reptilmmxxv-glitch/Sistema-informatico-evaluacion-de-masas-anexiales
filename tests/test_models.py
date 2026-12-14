@@ -13,6 +13,7 @@ from datetime import datetime
 from utils.adnex_model import (
     CATEGORY_KEYS,
     MALIGNANT_CATEGORIES,
+    PAPILLARY_PROJECTIONS_GROUPED,
     calculate_adnex,
     calculate_solid_proportion,
     format_papillary_projections,
@@ -268,24 +269,47 @@ class ADNEXInputHandlingTests(unittest.TestCase):
                 places=12,
             )
 
-    def test_nps_is_capped_at_four(self) -> None:
+    def test_papillary_projections_below_four_are_used_as_entered(self) -> None:
+        previous = None
+        for value in (0, 1, 2, 3):
+            result = calculate_adnex(**{**self.base_inputs, "nps": value})
+            self.assertEqual(result.inputs["nps"], float(value))
+            self.assertEqual(result.inputs["nps_entered"], float(value))
+            if previous is not None:
+                self.assertNotEqual(
+                    previous.probabilities["benign"],
+                    result.probabilities["benign"],
+                )
+            previous = result
+
+    def test_four_or_more_are_grouped_in_one_category(self) -> None:
+        self.assertEqual(PAPILLARY_PROJECTIONS_GROUPED, 4)
         four = calculate_adnex(**{**self.base_inputs, "nps": 4})
-        nine = calculate_adnex(**{**self.base_inputs, "nps": 9})
 
-        self.assertEqual(nine.inputs["nps"], 4.0)
-        for key in CATEGORY_KEYS:
-            self.assertAlmostEqual(
-                four.probabilities[key],
-                nine.probabilities[key],
-                places=12,
-            )
+        for value in (5, 10, 100):
+            result = calculate_adnex(**{**self.base_inputs, "nps": value})
+            self.assertEqual(result.inputs["nps"], 4.0)
+            self.assertEqual(result.inputs["nps_entered"], float(value))
+            for key in CATEGORY_KEYS:
+                self.assertAlmostEqual(
+                    four.probabilities[key],
+                    result.probabilities[key],
+                    places=12,
+                )
 
-    def test_papillary_projections_are_displayed_as_four_or_more(self) -> None:
-        self.assertEqual(format_papillary_projections(0), "0")
-        self.assertEqual(format_papillary_projections(3), "3")
-        self.assertEqual(format_papillary_projections(4), "4 o más")
-        self.assertEqual(format_papillary_projections(9), "4 o más")
+    def test_papillary_projections_display_category(self) -> None:
+        for value in (0, 1, 2, 3):
+            with self.subTest(value=value):
+                self.assertEqual(format_papillary_projections(value), str(value))
+
+        for value in (4, 5, 10):
+            with self.subTest(value=value):
+                self.assertEqual(format_papillary_projections(value), "4 o más")
+
         self.assertEqual(format_papillary_projections(None), "No disponible")
+        self.assertEqual(format_papillary_projections(-1), "No disponible")
+        self.assertEqual(format_papillary_projections(2.5), "No disponible")
+        self.assertEqual(format_papillary_projections("texto"), "No disponible")
 
     def test_invalid_clinical_values_are_rejected(self) -> None:
         invalid_cases = [
