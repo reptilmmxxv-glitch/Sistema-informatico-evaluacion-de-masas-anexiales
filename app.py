@@ -41,7 +41,7 @@ from utils.adnex_model import (
     calculate_adnex,
     calculate_solid_proportion,
 )
-from utils.assets import feature_image_path
+from utils.assets import feature_image_data_uri
 from utils.case_model import (
     MAX_AGE,
     MAX_IDENTIFIER_LENGTH,
@@ -214,13 +214,18 @@ def _render_feature_card(code: str, label: str, kind: str) -> bool:
     """
 
     border = "siema-regla-benigna" if kind == "benign" else "siema-regla-maligna"
-    image = feature_image_path(code)
+    image_uri = feature_image_data_uri(code)
 
     image_col, text_col = st.columns([1, 2.4])
 
     with image_col:
-        if image is not None:
-            st.image(str(image), width="stretch")
+        if image_uri is not None:
+            st.markdown(
+                f'<img src="{image_uri}" alt="Imagen de referencia {code}" '
+                'style="width:100%;display:block;border-radius:0.25rem;'
+                'border:1px solid #E2E8F0;">',
+                unsafe_allow_html=True,
+            )
         else:
             st.caption("Imagen no disponible")
 

@@ -6,6 +6,7 @@ Ejecución:
 
 from __future__ import annotations
 
+import base64
 import unittest
 from datetime import datetime
 
@@ -15,7 +16,7 @@ from utils.adnex_model import (
     calculate_adnex,
     calculate_solid_proportion,
 )
-from utils.assets import FEATURE_IMAGE_CODES, feature_image_path
+from utils.assets import FEATURE_IMAGE_CODES, feature_image_data_uri, feature_image_path
 from utils.case_model import (
     SIDE_LEFT,
     SIDE_OPTIONS,
@@ -366,6 +367,23 @@ class ReferenceImageTests(unittest.TestCase):
     def test_unknown_code_has_no_image(self) -> None:
         self.assertIsNone(feature_image_path("B99"))
         self.assertIsNone(feature_image_path(""))
+
+    def test_every_criterion_has_an_embeddable_data_uri(self) -> None:
+        for code in FEATURE_IMAGE_CODES:
+            with self.subTest(code=code):
+                uri = feature_image_data_uri(code)
+                self.assertIsNotNone(uri)
+                assert uri is not None
+                self.assertTrue(uri.startswith("data:image/jpeg;base64,"))
+
+                payload = base64.b64decode(uri.split(",", 1)[1])
+                path = feature_image_path(code)
+                assert path is not None
+                self.assertEqual(payload, path.read_bytes())
+
+    def test_unknown_code_has_no_data_uri(self) -> None:
+        self.assertIsNone(feature_image_data_uri("B99"))
+        self.assertIsNone(feature_image_data_uri(""))
 
 
 class CaseDataTests(unittest.TestCase):

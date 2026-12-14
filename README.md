@@ -51,7 +51,9 @@ color primario, tipografía sans serif y fichas de hallazgo con borde azul
   referencia** (panel de ejemplo) y su interruptor de presencia.
   Los recursos se encuentran en `assets/iota_simple_rules/` y se localizan
   mediante `utils/assets.py`; si el directorio no está disponible, la
-  interfaz funciona igualmente sin imágenes.
+  interfaz funciona igualmente sin imágenes. Las imágenes se incrustan como
+  data URI (base64) para que se visualicen también en Streamlit Community
+  Cloud.
 - Botón **«Evaluar Simple Rules»** con la clasificación resultante:
   - **Benigno:** al menos un criterio B y ningún criterio M.
   - **Maligno:** al menos un criterio M y ningún criterio B.
@@ -224,6 +226,8 @@ Las pruebas incluyen:
 - Cálculo de la proporción de tejido sólido a partir de los dos diámetros en
   milímetros, con limitación al 100 % ante mediciones inconsistentes.
 - Existencia de la imagen de referencia de cada criterio (B1–B5, M1–M5).
+- Incrustación de las imágenes de referencia como data URI (base64) para su
+  visualización en Community Cloud.
 - Generación del PDF consolidado con ADNEX, sin ADNEX y sin Simple Rules.
 - Conversión de fechas y horas a la zona horaria de Santiago de Chile
   (`America/Santiago`), incluida la conversión desde UTC.
