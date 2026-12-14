@@ -219,7 +219,8 @@ Las pruebas incluyen:
 - Presentación binaria del resultado: riesgo de malignidad y probabilidad de
   benignidad, cuya suma es exactamente 100.0 %.
 - Activación de las ecuaciones sin CA-125 cuando el valor es `None` o `<= 0`.
-- Limitación de las proyecciones papilares a 4.
+- Limitación de las proyecciones papilares a 4 y presentación del valor 4 como
+  «4 o más» en la interfaz y en el informe.
 - Validación de rangos clínicos.
 - Validación de los datos del caso (edad, lado, fecha no futura,
   identificador anonimizado).
@@ -271,7 +272,7 @@ Variables del modelo:
 | `mdl` | Diámetro máximo de la lesión | mm (> 0) |
 | `pst` | Proporción de tejido sólido | 0–1; se calcula como `componente_sólido / mdl` |
 | `tcl` | Más de 10 lóculos quísticos | 0/1 |
-| `nps` | Número de proyecciones papilares | 0–4 (4 = 4 o más) |
+| `nps` | Número de proyecciones papilares | 0–4; el valor 4 se muestra como «4 o más» |
 | `sha` | Sombras acústicas | 0/1 |
 | `asc` | Ascitis | 0/1 |
 | `onc` | Ecografía en centro oncológico especializado | 0/1 |

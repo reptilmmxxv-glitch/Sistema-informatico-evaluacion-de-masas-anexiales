@@ -46,7 +46,7 @@ from utils import (
     SYSTEM_RELEASE,
     SYSTEM_VERSION,
 )
-from utils.adnex_model import ADNEXResult
+from utils.adnex_model import ADNEXResult, format_papillary_projections
 from utils.case_model import CaseData
 from utils.simple_rules import (
     BENIGN_FEATURE_LABELS,
@@ -523,8 +523,8 @@ def generate_pdf_report(
                         _format_yes_no(adnex.inputs.get("tcl")),
                     ),
                     (
-                        "Proyecciones papilares (4 = 4 o más)",
-                        _format_number(adnex.inputs.get("nps"), 0),
+                        "Proyecciones papilares",
+                        format_papillary_projections(adnex.inputs.get("nps")),
                     ),
                     (
                         "Sombras acústicas",

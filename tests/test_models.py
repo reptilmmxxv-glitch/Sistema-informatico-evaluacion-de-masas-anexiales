@@ -15,6 +15,7 @@ from utils.adnex_model import (
     MALIGNANT_CATEGORIES,
     calculate_adnex,
     calculate_solid_proportion,
+    format_papillary_projections,
 )
 from utils.assets import FEATURE_IMAGE_CODES, feature_image_data_uri, feature_image_path
 from utils.case_model import (
@@ -278,6 +279,13 @@ class ADNEXInputHandlingTests(unittest.TestCase):
                 nine.probabilities[key],
                 places=12,
             )
+
+    def test_papillary_projections_are_displayed_as_four_or_more(self) -> None:
+        self.assertEqual(format_papillary_projections(0), "0")
+        self.assertEqual(format_papillary_projections(3), "3")
+        self.assertEqual(format_papillary_projections(4), "4 o más")
+        self.assertEqual(format_papillary_projections(9), "4 o más")
+        self.assertEqual(format_papillary_projections(None), "No disponible")
 
     def test_invalid_clinical_values_are_rejected(self) -> None:
         invalid_cases = [

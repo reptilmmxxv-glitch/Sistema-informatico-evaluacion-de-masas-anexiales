@@ -517,6 +517,30 @@ def calculate_solid_proportion(
     return min(solid_value / mdl_value, 1.0)
 
 
+def format_papillary_projections(value: object) -> str:
+    """Devuelve el número de proyecciones papilares para mostrar.
+
+    El modelo agrupa «cuatro o más» proyecciones papilares en una sola
+    categoría, por lo que el valor 4 se presenta como «4 o más».
+
+    Args:
+        value: Número de proyecciones papilares registrado.
+
+    Returns:
+        El valor listo para mostrar en la interfaz o en el informe.
+    """
+
+    if value is None:
+        return "No disponible"
+    try:
+        nps = int(value)
+    except (TypeError, ValueError):
+        return "No disponible"
+    if nps >= 4:
+        return "4 o más"
+    return str(max(nps, 0))
+
+
 __all__ = [
     "ADNEXResult",
     "CATEGORY_KEYS",
@@ -524,4 +548,5 @@ __all__ = [
     "MALIGNANT_CATEGORIES",
     "calculate_adnex",
     "calculate_solid_proportion",
+    "format_papillary_projections",
 ]

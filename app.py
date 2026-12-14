@@ -40,6 +40,7 @@ from utils import SYSTEM_LABEL, SYSTEM_NAME, SYSTEM_SHORT_NAME
 from utils.adnex_model import (
     calculate_adnex,
     calculate_solid_proportion,
+    format_papillary_projections,
 )
 from utils.assets import feature_image_data_uri
 from utils.case_model import (
@@ -689,7 +690,7 @@ def _render_adnex_result() -> None:
             ),
             (
                 "Proyecciones papilares",
-                f"{float(result.inputs['nps']):.0f}",
+                format_papillary_projections(result.inputs["nps"]),
             ),
             ("Sombras acústicas", "Sí" if result.inputs["sha"] else "No"),
             ("Ascitis", "Sí" if result.inputs["asc"] else "No"),
